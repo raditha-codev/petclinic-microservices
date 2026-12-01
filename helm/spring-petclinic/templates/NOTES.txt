@@ -1,0 +1,55 @@
+Spring PetClinic {{ .Chart.AppVersion }} has been deployed to namespace {{ .Release.Namespace }}.
+
+Startup order (enforced by initContainers, mirrors docker-compose depends_on):
+  config-server -> discovery-server -> customers/visits/vets/genai services, api-gateway, admin-server
+The first start can take several minutes. Watch progress with:
+  kubectl get pods -n {{ .Release.Namespace }} -w
+
+config-server clones https://github.com/spring-petclinic/spring-petclinic-microservices-config,
+so the cluster needs egress to github.com.
+{{- if .Values.apiGateway.enabled }}
+
+Open the PetClinic UI (api-gateway):
+{{- if .Values.ingress.enabled }}
+  http{{ if .Values.ingress.tls }}s{{ end }}://{{ .Values.ingress.host | default "<ingress-address>" }}/
+{{- else if eq .Values.apiGateway.service.type "LoadBalancer" }}
+  The LoadBalancer IP may take a minute to be assigned:
+    kubectl get svc api-gateway -n {{ .Release.Namespace }} -w
+    export GATEWAY_IP=$(kubectl get svc api-gateway -n {{ .Release.Namespace }} -o jsonpath='{.status.loadBalancer.ingress[0].ip}{.status.loadBalancer.ingress[0].hostname}')
+    echo http://$GATEWAY_IP:{{ .Values.apiGateway.service.port }}
+  Or port-forward:
+    kubectl port-forward svc/api-gateway -n {{ .Release.Namespace }} 8080:{{ .Values.apiGateway.service.port }}
+    open http://localhost:8080
+{{- else if eq .Values.apiGateway.service.type "NodePort" }}
+    export NODE_PORT=$(kubectl get svc api-gateway -n {{ .Release.Namespace }} -o jsonpath='{.spec.ports[0].nodePort}')
+    export NODE_IP=$(kubectl get nodes -o jsonpath='{.items[0].status.addresses[0].address}')
+    echo http://$NODE_IP:$NODE_PORT
+{{- else }}
+    kubectl port-forward svc/api-gateway -n {{ .Release.Namespace }} 8080:{{ .Values.apiGateway.service.port }}
+    open http://localhost:8080
+{{- end }}
+{{- end }}
+
+Other UIs (port-forward):
+{{- if .Values.discoveryServer.enabled }}
+  Eureka:      kubectl port-forward svc/discovery-server -n {{ .Release.Namespace }} 8761:{{ .Values.discoveryServer.service.port }}
+{{- end }}
+{{- if .Values.adminServer.enabled }}
+  Admin:       kubectl port-forward svc/admin-server -n {{ .Release.Namespace }} 9090:{{ .Values.adminServer.service.port }}
+{{- end }}
+{{- if .Values.tracingServer.enabled }}
+  Zipkin:      kubectl port-forward svc/tracing-server -n {{ .Release.Namespace }} 9411:{{ .Values.tracingServer.service.port }}
+{{- end }}
+{{- if .Values.prometheus.enabled }}
+  Prometheus:  kubectl port-forward svc/prometheus-server -n {{ .Release.Namespace }} 9091:{{ .Values.prometheus.service.port }}
+{{- end }}
+{{- if .Values.grafana.enabled }}
+  Grafana:     kubectl port-forward svc/grafana-server -n {{ .Release.Namespace }} 3030:{{ .Values.grafana.service.port }}
+{{- end }}
+{{- if and .Values.genaiService.enabled (not .Values.genaiSecrets.existingSecret) (not .Values.genaiSecrets.openaiApiKey) }}
+
+WARNING: genaiSecrets.openaiApiKey is empty, so the published genai-service image has no
+LLM credentials and the chat feature will not work. Re-run with
+--set genaiSecrets.openaiApiKey=..., or point genaiSecrets.existingSecret at a pre-created
+Secret. Azure values need a genai-service image built with the Azure OpenAI starter.
+{{- end }}

@@ -1,0 +1,14 @@
+apiVersion: v2
+name: spring-petclinic
+description: Spring PetClinic microservices (config server, Eureka, business services, API gateway, admin server, Zipkin, Prometheus, Grafana) on Kubernetes
+type: application
+version: 0.1.0
+appVersion: "4.0.1"
+keywords:
+  - spring-petclinic
+  - spring-cloud
+  - microservices
+home: https://github.com/spring-petclinic/spring-petclinic-microservices
+sources:
+  - https://github.com/spring-petclinic/spring-petclinic-microservices
+  - https://github.com/spring-petclinic/spring-petclinic-microservices-config
