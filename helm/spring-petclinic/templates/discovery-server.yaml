@@ -1,0 +1,5 @@
+{{- if .Values.discoveryServer.enabled }}
+{{- include "spring-petclinic.springDeployment" (dict "ctx" $ "name" "discovery-server" "values" .Values.discoveryServer "wait" "config") }}
+---
+{{ include "spring-petclinic.service" (dict "ctx" $ "name" "discovery-server" "values" .Values.discoveryServer) }}
+{{- end }}

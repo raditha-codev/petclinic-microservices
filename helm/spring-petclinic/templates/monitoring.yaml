@@ -1,0 +1,129 @@
+{{- if .Values.prometheus.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus-server
+  labels:
+    {{- include "spring-petclinic.labels" (dict "ctx" $ "component" "prometheus-server") | nindent 4 }}
+spec:
+  replicas: {{ .Values.prometheus.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "spring-petclinic.selectorLabels" (dict "ctx" $ "component" "prometheus-server") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "spring-petclinic.labels" (dict "ctx" $ "component" "prometheus-server") | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/prometheus-configmap.yaml") . | sha256sum }}
+        {{- with .Values.global.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with (include "spring-petclinic.podScheduling" $ | trim) }}
+      {{- . | nindent 6 }}
+      {{- end }}
+      containers:
+        - name: prometheus-server
+          image: {{ include "spring-petclinic.image" .Values.prometheus.image }}
+          imagePullPolicy: {{ .Values.prometheus.image.pullPolicy }}
+          args:
+            - --config.file=/etc/prometheus/prometheus.yml
+            - --storage.tsdb.path=/prometheus
+            - --web.listen-address=:{{ .Values.prometheus.service.port }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.prometheus.service.port }}
+              protocol: TCP
+          {{- include "spring-petclinic.httpProbes" (dict "ctx" $ "path" "/-/ready") | nindent 10 }}
+          resources:
+            {{- toYaml .Values.prometheus.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /etc/prometheus
+            - name: data
+              mountPath: /prometheus
+      volumes:
+        - name: config
+          configMap:
+            name: prometheus-server-config
+        - name: data
+          emptyDir: {}
+---
+{{ include "spring-petclinic.service" (dict "ctx" $ "name" "prometheus-server" "values" .Values.prometheus) }}
+{{- end }}
+{{- if .Values.grafana.enabled }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-server-datasources
+  labels:
+    {{- include "spring-petclinic.labels" (dict "ctx" $ "component" "grafana-server") | nindent 4 }}
+data:
+  # Based on docker/grafana/provisioning/datasources/all.yml.
+  all.yml: |
+    apiVersion: 1
+    datasources:
+    - name: Prometheus
+      type: prometheus
+      access: proxy
+      orgId: 1
+      url: http://prometheus-server:{{ .Values.prometheus.service.port }}
+      isDefault: true
+      editable: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana-server
+  labels:
+    {{- include "spring-petclinic.labels" (dict "ctx" $ "component" "grafana-server") | nindent 4 }}
+spec:
+  replicas: {{ .Values.grafana.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "spring-petclinic.selectorLabels" (dict "ctx" $ "component" "grafana-server") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "spring-petclinic.labels" (dict "ctx" $ "component" "grafana-server") | nindent 8 }}
+      {{- with .Values.global.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with (include "spring-petclinic.podScheduling" $ | trim) }}
+      {{- . | nindent 6 }}
+      {{- end }}
+      containers:
+        - name: grafana-server
+          image: {{ include "spring-petclinic.image" .Values.grafana.image }}
+          imagePullPolicy: {{ .Values.grafana.image.pullPolicy }}
+          env:
+            - name: GF_SERVER_HTTP_PORT
+              value: {{ .Values.grafana.service.port | quote }}
+            {{- with .Values.grafana.env }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.grafana.service.port }}
+              protocol: TCP
+          {{- include "spring-petclinic.httpProbes" (dict "ctx" $ "path" "/api/health") | nindent 10 }}
+          resources:
+            {{- toYaml .Values.grafana.resources | nindent 12 }}
+          volumeMounts:
+            - name: datasources
+              mountPath: /etc/grafana/provisioning/datasources
+            - name: data
+              mountPath: /var/lib/grafana
+      volumes:
+        - name: datasources
+          configMap:
+            name: grafana-server-datasources
+        - name: data
+          emptyDir: {}
+---
+{{ include "spring-petclinic.service" (dict "ctx" $ "name" "grafana-server" "values" .Values.grafana) }}
+{{- end }}

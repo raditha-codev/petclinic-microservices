@@ -1,0 +1,42 @@
+{{- if .Values.tracingServer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tracing-server
+  labels:
+    {{- include "spring-petclinic.labels" (dict "ctx" $ "component" "tracing-server") | nindent 4 }}
+spec:
+  replicas: {{ .Values.tracingServer.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "spring-petclinic.selectorLabels" (dict "ctx" $ "component" "tracing-server") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "spring-petclinic.labels" (dict "ctx" $ "component" "tracing-server") | nindent 8 }}
+      {{- with .Values.global.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with (include "spring-petclinic.podScheduling" $ | trim) }}
+      {{- . | nindent 6 }}
+      {{- end }}
+      containers:
+        - name: tracing-server
+          image: {{ include "spring-petclinic.image" .Values.tracingServer.image }}
+          imagePullPolicy: {{ .Values.tracingServer.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.tracingServer.service.port }}
+              protocol: TCP
+          {{- with .Values.tracingServer.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- include "spring-petclinic.httpProbes" (dict "ctx" $ "path" "/health") | nindent 10 }}
+          resources:
+            {{- toYaml .Values.tracingServer.resources | nindent 12 }}
+---
+{{ include "spring-petclinic.service" (dict "ctx" $ "name" "tracing-server" "values" .Values.tracingServer) }}
+{{- end }}

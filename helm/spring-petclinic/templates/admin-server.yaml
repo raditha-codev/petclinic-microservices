@@ -1,0 +1,5 @@
+{{- if .Values.adminServer.enabled }}
+{{- include "spring-petclinic.springDeployment" (dict "ctx" $ "name" "admin-server" "values" .Values.adminServer "wait" "platform") }}
+---
+{{ include "spring-petclinic.service" (dict "ctx" $ "name" "admin-server" "values" .Values.adminServer) }}
+{{- end }}

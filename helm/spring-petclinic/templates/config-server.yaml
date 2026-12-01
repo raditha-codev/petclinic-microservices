@@ -1,0 +1,5 @@
+{{- if .Values.configServer.enabled }}
+{{- include "spring-petclinic.springDeployment" (dict "ctx" $ "name" "config-server" "values" .Values.configServer "wait" "") }}
+---
+{{ include "spring-petclinic.service" (dict "ctx" $ "name" "config-server" "values" .Values.configServer) }}
+{{- end }}

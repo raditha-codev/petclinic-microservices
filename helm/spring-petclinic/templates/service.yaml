@@ -1,0 +1,28 @@
+{{- /*
+Business services: Deployment + ClusterIP Service each, started after
+config-server and discovery-server are reachable.
+*/}}
+{{- $services := list
+  (dict "key" "customersService" "name" "customers-service")
+  (dict "key" "visitsService" "name" "visits-service")
+  (dict "key" "vetsService" "name" "vets-service")
+  (dict "key" "genaiService" "name" "genai-service")
+}}
+{{- range $services }}
+{{- $values := index $.Values .key }}
+{{- if $values.enabled }}
+{{- $extraEnv := list }}
+{{- if eq .name "genai-service" }}
+{{- $secret := include "spring-petclinic.genaiSecretName" $ }}
+{{- $extraEnv = list
+  (dict "name" "OPENAI_API_KEY" "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "openai-api-key" "optional" true)))
+  (dict "name" "AZURE_OPENAI_KEY" "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "azure-openai-key" "optional" true)))
+  (dict "name" "AZURE_OPENAI_ENDPOINT" "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "azure-openai-endpoint" "optional" true)))
+}}
+{{- end }}
+---
+{{ include "spring-petclinic.springDeployment" (dict "ctx" $ "name" .name "values" $values "wait" "platform" "extraEnv" $extraEnv) }}
+---
+{{ include "spring-petclinic.service" (dict "ctx" $ "name" .name "values" $values) }}
+{{- end }}
+{{- end }}

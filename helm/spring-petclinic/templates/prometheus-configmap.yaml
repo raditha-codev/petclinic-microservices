@@ -1,0 +1,34 @@
+{{- if .Values.prometheus.enabled }}
+{{- $ns := .Release.Namespace }}
+{{- $domain := .Values.global.clusterDomain }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-server-config
+  labels:
+    {{- include "spring-petclinic.labels" (dict "ctx" $ "component" "prometheus-server") | nindent 4 }}
+data:
+  # Based on docker/prometheus/prometheus.yml, with targets rewritten to in-cluster DNS names.
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+
+    scrape_configs:
+    - job_name: prometheus
+      static_configs:
+      - targets: ['localhost:{{ .Values.prometheus.service.port }}']
+    {{- range list
+      (dict "name" "api-gateway" "values" .Values.apiGateway)
+      (dict "name" "customers-service" "values" .Values.customersService)
+      (dict "name" "visits-service" "values" .Values.visitsService)
+      (dict "name" "vets-service" "values" .Values.vetsService) }}
+    {{- if .values.enabled }}
+
+    - job_name: {{ .name }}
+      metrics_path: /actuator/prometheus
+      static_configs:
+      - targets: ['{{ .name }}.{{ $ns }}.svc.{{ $domain }}:{{ .values.service.port }}']
+    {{- end }}
+    {{- end }}
+{{- end }}

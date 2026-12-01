@@ -1,0 +1,246 @@
+# Default values for spring-petclinic.
+#
+# Kubernetes Service names are fixed (config-server, discovery-server, customers-service, ...)
+# because the `docker` Spring profile hard-codes them (config import from http://config-server:8888,
+# Eureka at discovery-server:8761, Zipkin at tracing-server:9411). Install one release per namespace.
+
+nameOverride: ""
+fullnameOverride: ""
+
+global:
+  # Spring profile used by every Spring service (matches docker-compose.yml).
+  springProfilesActive: docker
+  # Used to build in-cluster DNS names in the Prometheus scrape config.
+  clusterDomain: cluster.local
+  imagePullSecrets: []
+  # Image used by the initContainers that wait for config-server / discovery-server.
+  waitImage:
+    repository: busybox
+    tag: "1.37"
+    pullPolicy: IfNotPresent
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  # Spring Boot startup can take a while on small nodes; startupProbe allows
+  # periodSeconds * failureThreshold seconds before liveness kicks in.
+  startupProbe:
+    periodSeconds: 5
+    failureThreshold: 60
+
+# Secret consumed by genai-service (OPENAI_API_KEY, AZURE_OPENAI_KEY, AZURE_OPENAI_ENDPOINT).
+# Required for genai-service to call an LLM: set openaiApiKey, or azureOpenaiKey + azureOpenaiEndpoint.
+# Rendered as a plain Kubernetes Secret named `genai-secrets`; in production use sealed-secrets or
+# External Secrets instead and point `existingSecret` at it.
+genaiSecrets:
+  # Name of a pre-created Secret with keys openai-api-key, azure-openai-key, azure-openai-endpoint.
+  # When set, the chart does not render `genai-secrets`.
+  existingSecret: ""
+  openaiApiKey: ""
+  azureOpenaiKey: ""
+  azureOpenaiEndpoint: ""
+
+configServer:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: springcommunity/spring-petclinic-config-server
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8888
+  # HTTP path for startup/readiness/liveness probes (any Spring service section accepts probePath).
+  # The published image includes Spring Boot Actuator. This repo's config-server pom does not, so for
+  # images built from this repo use e.g. /application/default (served by the config server itself).
+  probePath: /actuator/health
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+discoveryServer:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: springcommunity/spring-petclinic-discovery-server
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8761
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+customersService:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: springcommunity/spring-petclinic-customers-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8081
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+visitsService:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: springcommunity/spring-petclinic-visits-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8082
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+vetsService:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: springcommunity/spring-petclinic-vets-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8083
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+genaiService:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: springcommunity/spring-petclinic-genai-service
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8084
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+apiGateway:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: springcommunity/spring-petclinic-api-gateway
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    # LoadBalancer exposes the UI directly; use ClusterIP together with `ingress.enabled=true`.
+    type: LoadBalancer
+    port: 8080
+    annotations: {}
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+adminServer:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: springcommunity/spring-petclinic-admin-server
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 9090
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+tracingServer:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: openzipkin/zipkin
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 9411
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+prometheus:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: prom/prometheus
+    tag: v3.16.0
+    pullPolicy: IfNotPresent
+  service:
+    port: 9090
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+
+grafana:
+  enabled: true
+  replicaCount: 1
+  image:
+    repository: grafana/grafana
+    tag: 13.0.14
+    pullPolicy: IfNotPresent
+  service:
+    port: 3000
+  resources:
+    limits:
+      memory: 512Mi
+    requests:
+      memory: 256Mi
+      cpu: 100m
+  env: []
+
+# Optional Ingress routing `/` to api-gateway.
+ingress:
+  enabled: false
+  className: ""
+  host: petclinic.local
+  annotations: {}
+  # tls:
+  #   - secretName: petclinic-tls
+  #     hosts:
+  #       - petclinic.local
+  tls: []
