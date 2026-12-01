@@ -49,10 +49,11 @@ configServer:
     pullPolicy: IfNotPresent
   service:
     port: 8888
-  # HTTP path for startup/readiness/liveness probes (any Spring service section accepts probePath).
-  # The published image includes Spring Boot Actuator. This repo's config-server pom does not, so for
-  # images built from this repo use e.g. /application/default (served by the config server itself).
-  probePath: /actuator/health
+  # HTTP path for startup/readiness/liveness probes; every Spring service section accepts probePath
+  # (default /actuator/health). An empty value switches to TCP probes on the service port.
+  # config-server does not ship Spring Boot Actuator (in this repo and in the published 4.1.2/latest
+  # images), so it uses TCP probes, matching compose's `curl -I http://config-server:8888` check.
+  probePath: ""
   resources:
     limits:
       memory: 512Mi

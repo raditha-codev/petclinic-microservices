@@ -92,27 +92,33 @@ Shared wait initContainers for services that need both config-server and discove
 {{- end }}
 
 {{/*
-HTTP startup/readiness/liveness probes.
+Startup/readiness/liveness probes: HTTP GET on .path, or TCP on the http port when .path is empty.
 Usage: include "spring-petclinic.httpProbes" (dict "ctx" $ "path" "/actuator/health")
 */}}
+{{- define "spring-petclinic.probeAction" -}}
+{{- if .path }}
+httpGet:
+  path: {{ .path }}
+  port: http
+{{- else }}
+tcpSocket:
+  port: http
+{{- end }}
+{{- end }}
+
 {{- define "spring-petclinic.httpProbes" -}}
+{{- $action := include "spring-petclinic.probeAction" . | trim -}}
 startupProbe:
-  httpGet:
-    path: {{ .path }}
-    port: http
+  {{- $action | nindent 2 }}
   periodSeconds: {{ .ctx.Values.global.startupProbe.periodSeconds }}
   failureThreshold: {{ .ctx.Values.global.startupProbe.failureThreshold }}
 readinessProbe:
-  httpGet:
-    path: {{ .path }}
-    port: http
+  {{- $action | nindent 2 }}
   periodSeconds: 10
   timeoutSeconds: 5
   failureThreshold: 3
 livenessProbe:
-  httpGet:
-    path: {{ .path }}
-    port: http
+  {{- $action | nindent 2 }}
   periodSeconds: 20
   timeoutSeconds: 5
   failureThreshold: 3
@@ -173,6 +179,8 @@ defined in their bundled/config-server configuration.
 */}}
 {{- define "spring-petclinic.springDeployment" -}}
 {{- $ctx := .ctx -}}
+{{- $probePath := "/actuator/health" -}}
+{{- if hasKey .values "probePath" }}{{ $probePath = .values.probePath }}{{ end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -220,7 +228,7 @@ spec:
             {{- with .values.env }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
-          {{- include "spring-petclinic.httpProbes" (dict "ctx" $ctx "path" (.values.probePath | default "/actuator/health")) | nindent 10 }}
+          {{- include "spring-petclinic.httpProbes" (dict "ctx" $ctx "path" $probePath) | nindent 10 }}
           resources:
             {{- toYaml .values.resources | nindent 12 }}
 {{- end }}

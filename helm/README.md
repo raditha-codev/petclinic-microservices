@@ -24,7 +24,8 @@ Install **one release per namespace**.
 Startup order mirrors compose's `depends_on: condition: service_healthy`: discovery-server has an
 initContainer that waits for `config-server:8888`; every other Spring service waits for both
 `config-server:8888` and `discovery-server:8761`. A Service only gets endpoints once its pod passes the
-`/actuator/health` readiness probe, so the wait ends when the dependency is healthy.
+readiness probe (`/actuator/health`; TCP for config-server, which has no Actuator), so the wait ends
+when the dependency is healthy.
 
 ## Prerequisites
 
@@ -106,9 +107,9 @@ See [`values.yaml`](spring-petclinic/values.yaml). Each component section has `e
   version `4.0.1`; pin a published tag (for example `4.1.2`) for repeatable installs.
 - `service.port` is also the container port. The Spring services bind ports fixed by their own
   configuration, so changing `service.port` alone does not move the application port.
-- Probes use `/actuator/health`; override per Spring service with `<section>.probePath`. The published
-  config-server image ships Actuator, but this repo's `spring-petclinic-config-server/pom.xml` does not, so
-  for images built from this repo set `--set configServer.probePath=/application/default`.
+- Spring service probes use `/actuator/health`; override per service with `<section>.probePath`, or set
+  it to `""` for TCP probes. config-server has no Actuator dependency, so it defaults to TCP probes
+  (the same check as compose's `curl -I http://config-server:8888`).
 - Disable components with e.g. `--set grafana.enabled=false --set genaiService.enabled=false`.
   config-server and discovery-server are required by every other Spring service.
 
