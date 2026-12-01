@@ -196,7 +196,7 @@ spec:
     metadata:
       labels:
         {{- include "spring-petclinic.labels" (dict "ctx" $ctx "component" .name) | nindent 8 }}
-      {{- with merge (dict) (.podAnnotations | default dict) $ctx.Values.global.podAnnotations }}
+      {{- with merge (dict) (.podAnnotations | default dict) ($ctx.Values.global.podAnnotations | default dict) }}
       annotations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
