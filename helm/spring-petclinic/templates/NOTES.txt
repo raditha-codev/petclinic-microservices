@@ -46,9 +46,10 @@ Other UIs (port-forward):
 {{- if .Values.grafana.enabled }}
   Grafana:     kubectl port-forward svc/grafana-server -n {{ .Release.Namespace }} 3030:{{ .Values.grafana.service.port }}
 {{- end }}
-{{- if and .Values.genaiService.enabled (not .Values.genaiSecrets.existingSecret) (not .Values.genaiSecrets.openaiApiKey) (not .Values.genaiSecrets.azureOpenaiKey) }}
+{{- if and .Values.genaiService.enabled (not .Values.genaiSecrets.existingSecret) (not .Values.genaiSecrets.openaiApiKey) }}
 
-WARNING: genaiSecrets is empty, so genai-service has no LLM credentials and the chat
-feature will not work. Re-run with --set genaiSecrets.openaiApiKey=... (or the Azure
-values), or point genaiSecrets.existingSecret at a pre-created Secret.
+WARNING: genaiSecrets.openaiApiKey is empty, so the published genai-service image has no
+LLM credentials and the chat feature will not work. Re-run with
+--set genaiSecrets.openaiApiKey=..., or point genaiSecrets.existingSecret at a pre-created
+Secret. Azure values need a genai-service image built with the Azure OpenAI starter.
 {{- end }}

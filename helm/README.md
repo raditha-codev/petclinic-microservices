@@ -41,14 +41,18 @@ when the dependency is healthy.
 helm install petclinic ./helm/spring-petclinic -n petclinic --create-namespace
 ```
 
-With GenAI credentials (required for the genai-service chat feature; either OpenAI or Azure OpenAI):
+With GenAI credentials (required for the genai-service chat feature). The published genai-service
+image is built with the OpenAI starter, so it only reads `openaiApiKey`; the Azure values take effect
+only with an image rebuilt with `spring-ai-starter-model-azure-openai`
+(see `spring-petclinic-genai-service/pom.xml`) and `genaiService.image` pointed at it:
 
 ```bash
 helm install petclinic ./helm/spring-petclinic -n petclinic --create-namespace \
   --set genaiSecrets.openaiApiKey="$OPENAI_API_KEY"
 
-# or Azure OpenAI
+# or Azure OpenAI (custom genai-service image built with the Azure starter)
 helm install petclinic ./helm/spring-petclinic -n petclinic --create-namespace \
+  --set genaiService.image.repository=<your-registry>/spring-petclinic-genai-service \
   --set genaiSecrets.azureOpenaiKey="$AZURE_OPENAI_KEY" \
   --set genaiSecrets.azureOpenaiEndpoint="$AZURE_OPENAI_ENDPOINT"
 ```

@@ -29,7 +29,9 @@ global:
     failureThreshold: 60
 
 # Secret consumed by genai-service (OPENAI_API_KEY, AZURE_OPENAI_KEY, AZURE_OPENAI_ENDPOINT).
-# Required for genai-service to call an LLM: set openaiApiKey, or azureOpenaiKey + azureOpenaiEndpoint.
+# Required for genai-service to call an LLM. The published image is built with the OpenAI starter, so
+# set openaiApiKey. azureOpenaiKey + azureOpenaiEndpoint only take effect with an image rebuilt with
+# spring-ai-starter-model-azure-openai (see spring-petclinic-genai-service/pom.xml).
 # Rendered as a plain Kubernetes Secret named `genai-secrets`; in production use sealed-secrets or
 # External Secrets instead and point `existingSecret` at it.
 genaiSecrets:
