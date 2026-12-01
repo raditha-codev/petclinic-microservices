@@ -12,7 +12,11 @@ config-server and discovery-server are reachable.
 {{- $values := index $.Values .key }}
 {{- if $values.enabled }}
 {{- $extraEnv := list }}
+{{- $podAnnotations := dict }}
 {{- if eq .name "genai-service" }}
+{{- if not $.Values.genaiSecrets.existingSecret }}
+{{- $_ := set $podAnnotations "checksum/genai-secrets" (include (print $.Template.BasePath "/genai-secret.yaml") $ | sha256sum) }}
+{{- end }}
 {{- $secret := include "spring-petclinic.genaiSecretName" $ }}
 {{- $extraEnv = list
   (dict "name" "OPENAI_API_KEY" "valueFrom" (dict "secretKeyRef" (dict "name" $secret "key" "openai-api-key" "optional" true)))
@@ -21,7 +25,7 @@ config-server and discovery-server are reachable.
 }}
 {{- end }}
 ---
-{{ include "spring-petclinic.springDeployment" (dict "ctx" $ "name" .name "values" $values "wait" "platform" "extraEnv" $extraEnv) }}
+{{ include "spring-petclinic.springDeployment" (dict "ctx" $ "name" .name "values" $values "wait" "platform" "extraEnv" $extraEnv "podAnnotations" $podAnnotations) }}
 ---
 {{ include "spring-petclinic.service" (dict "ctx" $ "name" .name "values" $values) }}
 {{- end }}

@@ -173,7 +173,7 @@ spec:
 Deployment for a Spring Boot service running with SPRING_PROFILES_ACTIVE (default `docker`).
 Usage: include "spring-petclinic.springDeployment" (dict
          "ctx" $ "name" "customers-service" "values" .Values.customersService
-         "wait" "platform"|"config"|"" "extraEnv" (list ...))
+         "wait" "platform"|"config"|"" "extraEnv" (list ...) "podAnnotations" (dict ...))
 The container port equals service.port; the applications bind fixed ports
 defined in their bundled/config-server configuration.
 */}}
@@ -196,7 +196,7 @@ spec:
     metadata:
       labels:
         {{- include "spring-petclinic.labels" (dict "ctx" $ctx "component" .name) | nindent 8 }}
-      {{- with $ctx.Values.global.podAnnotations }}
+      {{- with merge (dict) (.podAnnotations | default dict) $ctx.Values.global.podAnnotations }}
       annotations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
