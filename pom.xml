@@ -30,6 +30,7 @@
         <java.version>17</java.version>
 
         <spring-cloud.version>2025.1.0</spring-cloud.version>
+        <spring-cloud-contract.version>5.0.3</spring-cloud-contract.version>
         <chaos-monkey-spring-boot.version>3.1.0</chaos-monkey-spring-boot.version>
         <jolokia-core.version>1.7.1</jolokia-core.version>
         <datasource-micrometer.version>2.0.1</datasource-micrometer.version>
