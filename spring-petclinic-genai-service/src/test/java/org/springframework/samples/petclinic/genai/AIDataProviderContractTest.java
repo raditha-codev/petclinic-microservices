@@ -27,7 +27,7 @@ import static org.mockito.Mockito.mock;
 )
 @AutoConfigureStubRunner(
     ids = "org.springframework.samples.petclinic.client:spring-petclinic-customers-service:+:stubs",
-    stubsMode = StubRunnerProperties.StubsMode.CLASSPATH
+    stubsMode = StubRunnerProperties.StubsMode.LOCAL
 )
 class AIDataProviderContractTest {
 

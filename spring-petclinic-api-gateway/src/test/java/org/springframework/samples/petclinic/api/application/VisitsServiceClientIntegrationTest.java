@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 )
 @AutoConfigureStubRunner(
     ids = "org.springframework.samples.petclinic.visits:spring-petclinic-visits-service:+:stubs",
-    stubsMode = StubRunnerProperties.StubsMode.CLASSPATH
+    stubsMode = StubRunnerProperties.StubsMode.LOCAL
 )
 class VisitsServiceClientIntegrationTest {
 
