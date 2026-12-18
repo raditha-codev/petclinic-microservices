@@ -1,0 +1,16 @@
+description: should return visits for requested pet IDs
+request:
+  method: GET
+  urlPath: /pets/visits
+  queryParameters:
+    petId: 1
+response:
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    items:
+      - id: 5
+        date: "2018-11-15"
+        description: "test visit"
+        petId: 1

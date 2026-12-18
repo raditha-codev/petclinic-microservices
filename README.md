@@ -263,6 +263,24 @@ cd spring-petclinic-api-gateway
 mvn generate-resources -P css
 ```
 
+## Contract Testing
+
+Consumer-driven contract tests use [Spring Cloud Contract](https://spring.io/projects/spring-cloud-contract) with `stubsMode = LOCAL`:
+
+* **Producers** (`spring-petclinic-visits-service`, `spring-petclinic-customers-service`): define contracts under `src/test/resources/contracts/`, run generated MockMvc verifier tests against the real controllers, and package `*-stubs.jar` artifacts during `install`.
+* **Consumers** (`spring-petclinic-api-gateway`, `spring-petclinic-genai-service`): load the producer stubs from the local Maven repository (`~/.m2`) via `@AutoConfigureStubRunner`.
+
+Run a full build from the repository root so producers install their stubs JARs before consumer tests execute (the root `pom.xml` lists producers ahead of consumers):
+```bash
+./mvnw clean install
+```
+
+When running consumer tests in isolation, install the producer stubs first:
+```bash
+./mvnw -pl spring-petclinic-customers-service,spring-petclinic-visits-service install
+./mvnw -pl spring-petclinic-api-gateway,spring-petclinic-genai-service test
+```
+
 ## Interesting Spring Petclinic forks
 
 The Spring Petclinic `main` branch in the main [spring-projects](https://github.com/spring-projects/spring-petclinic)
