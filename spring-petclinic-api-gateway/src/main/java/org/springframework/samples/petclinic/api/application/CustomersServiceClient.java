@@ -26,6 +26,8 @@ import reactor.core.publisher.Mono;
 @Component
 public class CustomersServiceClient {
 
+    private String hostname = "http://customers-service/";
+
     private final WebClient.Builder webClientBuilder;
 
     public CustomersServiceClient(WebClient.Builder webClientBuilder) {
@@ -34,8 +36,12 @@ public class CustomersServiceClient {
 
     public Mono<OwnerDetails> getOwner(final int ownerId) {
         return webClientBuilder.build().get()
-            .uri("http://customers-service/owners/{ownerId}", ownerId)
+            .uri(hostname + "owners/{ownerId}", ownerId)
             .retrieve()
             .bodyToMono(OwnerDetails.class);
+    }
+
+    void setHostname(String hostname) {
+        this.hostname = hostname;
     }
 }
